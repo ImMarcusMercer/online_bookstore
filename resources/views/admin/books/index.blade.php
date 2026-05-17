@@ -297,7 +297,7 @@
                             </td>
 
                             <td class="price">
-                                {{ number_format($book->price, 2) }}
+                                ₱ {{ number_format($book->price, 2) }}
                             </td>
 
                             <td>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\AuditLogger;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,10 +34,12 @@ class RegisteredUserController extends Controller
                 'email' => $request->email,
                 'password' => Hash::make($request->password),
                 'role' => 'customer',
+                'subscription_tier' => 'standard',
                 'is_admin' => false,
             ]);
 
             event(new Registered($user));
+            AuditLogger::custom('registered', ['new_values' => ['user_id' => $user->id]], User::class, $user->id);
 
             return redirect()
                 ->route('login')

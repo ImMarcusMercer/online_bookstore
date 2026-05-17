@@ -14,11 +14,7 @@ class ReviewController extends Controller
 {
     public function store(Request $request, Book $book): RedirectResponse
     {
-        $authorization = Gate::inspect('review', $book);
-
-        if (! $authorization->allowed()) {
-            return back()->with('error', $authorization->message() ?: 'You can only review books that you have purchased.');
-        }
+        Gate::authorize('review', $book);
 
         $validated = $request->validate([
             'rating' => ['required', 'integer', 'min:1', 'max:5'],
@@ -35,20 +31,12 @@ class ReviewController extends Controller
 
         if ($review->wasRecentlyCreated) {
             $admins = User::admins()->get();
-
             foreach ($admins as $admin) {
-                $admin->notify(
-                    new AdminNewReviewNotification($review->load(['user', 'book']))
-                );
+                $admin->notify(new AdminNewReviewNotification($review->load(['user', 'book'])));
             }
         }
 
-        return back()->with(
-            'success',
-            $review->wasRecentlyCreated
-                ? 'Review submitted successfully.'
-                : 'Review updated successfully.'
-        );
+        return back()->with('success', $review->wasRecentlyCreated ? 'Review submitted successfully.' : 'Review updated successfully.');
     }
 
     public function destroy(Review $review): RedirectResponse

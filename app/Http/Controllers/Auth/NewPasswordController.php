@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\AuditLogger;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,6 +49,11 @@ class NewPasswordController extends Controller
                 ])->save();
 
                 event(new PasswordReset($user));
+
+                AuditLogger::custom('password_reset_completed', [
+                    'new_values' => ['user_id' => $user->id],
+                    'metadata' => ['reset_email' => $request->email],
+                ], User::class, $user->id);
             }
         );
 

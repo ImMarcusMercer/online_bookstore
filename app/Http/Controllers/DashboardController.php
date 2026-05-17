@@ -49,6 +49,7 @@ class DashboardController extends Controller
         return view('dashboard', [
             'user' => $user,
             'totalOrders' => (int) $user->orders()->where('status', '!=', 'pending')->count(),
+            'totalReviews' => (int) $user->reviews()->count(),
             'recentOrders' => $recentOrders,
             'orderSummary' => $orderSummary,
             'recentBooks' => $recentBooks,

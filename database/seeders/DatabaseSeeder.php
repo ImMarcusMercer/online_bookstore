@@ -2,15 +2,19 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
     public function run(): void
     {
-        $this->call(BookStoreSeeder::class);
+        $this->call([
+            BookStoreSeeder::class,
+            ActivitySixSeeder::class,
+        ]);
+
+        if ((bool) env('LAB7_RUN_MASS_SEEDER', false)) {
+            $this->call(MassBookSeeder::class);
+        }
     }
 }

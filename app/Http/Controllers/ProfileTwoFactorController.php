@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\TwoFactorSecret;
 use App\Notifications\TwoFactorStatusNotification;
+use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -26,6 +27,9 @@ class ProfileTwoFactorController extends Controller
 
         $request->session()->put('auth.2fa_passed', true);
         $request->user()->notify(new TwoFactorStatusNotification(true));
+        AuditLogger::custom('two_factor_enabled', [
+            'new_values' => ['user_id' => $request->user()->id],
+        ], get_class($request->user()), $request->user()->id);
 
         return back()
             ->with('success', 'Two-factor authentication was enabled.')
@@ -48,6 +52,9 @@ class ProfileTwoFactorController extends Controller
 
         $request->session()->forget('auth.2fa_passed');
         $request->user()->notify(new TwoFactorStatusNotification(false));
+        AuditLogger::custom('two_factor_disabled', [
+            'old_values' => ['user_id' => $request->user()->id],
+        ], get_class($request->user()), $request->user()->id);
 
         return back()->with('success', 'Two-factor authentication was disabled.');
     }
@@ -62,6 +69,9 @@ class ProfileTwoFactorController extends Controller
 
         $codes = TwoFactorSecret::makeRecoveryCodes();
         $secret->update(['recovery_codes' => $codes]);
+        AuditLogger::custom('two_factor_recovery_codes_regenerated', [
+            'new_values' => ['user_id' => $request->user()->id],
+        ], get_class($request->user()), $request->user()->id);
 
         return back()
             ->with('success', 'Recovery codes were regenerated.')

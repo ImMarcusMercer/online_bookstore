@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,6 +24,10 @@ class PasswordController extends Controller
         ]);
 
         Auth::logoutOtherDevices($validated['current_password']);
+
+        AuditLogger::custom('password_changed', [
+            'new_values' => ['user_id' => $request->user()->id],
+        ], get_class($request->user()), $request->user()->id);
 
         return back()->with('status', 'password-updated');
     }

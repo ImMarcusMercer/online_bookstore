@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\User;
 use App\Notifications\TwoFactorCodeNotification;
+use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -25,10 +26,14 @@ class AuthenticatedSessionController extends Controller
     {
         $request->ensureIsNotRateLimited();
 
-        $user = User::where('email', $request->string('email'))->first();
+        $user = User::where('email', $request->string('email')->toString())->first();
 
         if (! $user || ! Hash::check((string) $request->input('password'), $user->password)) {
             RateLimiter::hit($request->throttleKey());
+
+            AuditLogger::custom('login_failed', [
+                'metadata' => ['attempted_email' => $request->input('email')],
+            ]);
 
             return back()
                 ->withInput($request->only('email'))
@@ -45,6 +50,10 @@ class AuthenticatedSessionController extends Controller
             'auth.2fa_passed',
             'auth.2fa_pending_user_id',
         ]);
+
+        AuditLogger::custom('login_success', [
+            'new_values' => ['user_id' => $user->id],
+        ], User::class, $user->id);
 
         if ($user->hasTwoFactorEnabled()) {
             $secret = $user->twoFactorSecret;
@@ -74,6 +83,10 @@ class AuthenticatedSessionController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
+        AuditLogger::custom('logout', [
+            'old_values' => ['user_id' => $request->user()?->id],
+        ], User::class, $request->user()?->id);
+
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();

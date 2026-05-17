@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\TwoFactorSecret;
 use App\Notifications\TwoFactorCodeNotification;
+use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -53,6 +54,10 @@ class TwoFactorChallengeController extends Controller
         $validRecovery = $secret->consumeRecoveryCode($code);
 
         if (! $validOtp && ! $validRecovery) {
+            AuditLogger::custom('two_factor_failed', [
+                'metadata' => ['user_id' => $user->id],
+            ], get_class($user), $user->id);
+
             return back()->withErrors([
                 'code' => 'The code is invalid or expired.',
             ]);
@@ -65,6 +70,10 @@ class TwoFactorChallengeController extends Controller
 
         $request->session()->put('auth.2fa_passed', true);
         $request->session()->forget('auth.2fa_pending_user_id');
+
+        AuditLogger::custom('two_factor_passed', [
+            'new_values' => ['user_id' => $user->id],
+        ], get_class($user), $user->id);
 
         return redirect()->intended(route('dashboard', absolute: false))
             ->with('success', 'Two-factor verification complete.');
@@ -80,6 +89,9 @@ class TwoFactorChallengeController extends Controller
         }
 
         $this->issueCode($secret);
+        AuditLogger::custom('two_factor_code_resent', [
+            'new_values' => ['user_id' => $user->id],
+        ], get_class($user), $user->id);
 
         return back()->with('status', 'A new one-time code was sent to your email.');
     }

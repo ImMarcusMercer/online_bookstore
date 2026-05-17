@@ -19,6 +19,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'email',
         'password',
         'role',
+        'subscription_tier',
         'is_admin',
         'email_verified_at',
     ];
@@ -50,6 +51,21 @@ class User extends Authenticatable implements MustVerifyEmail
     public function twoFactorSecret(): HasOne
     {
         return $this->hasOne(TwoFactorSecret::class);
+    }
+
+    public function importLogs(): HasMany
+    {
+        return $this->hasMany(ImportLog::class);
+    }
+
+    public function exportLogs(): HasMany
+    {
+        return $this->hasMany(ExportLog::class);
+    }
+
+    public function auditLogs(): HasMany
+    {
+        return $this->hasMany(AuditLog::class);
     }
 
     public function isAdmin(): bool

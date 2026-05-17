@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Notifications\OrderStatusUpdatedNotification;
+use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -16,7 +17,7 @@ class AdminOrderController extends Controller
         $orders = Order::with(['user', 'orderItems'])
             ->where('status', '!=', 'pending')
             ->when($request->filled('status'), function ($query) use ($request) {
-                $query->where('status', $request->string('status'));
+                $query->where('status', $request->string('status')->toString());
             })
             ->latest()
             ->paginate(10)
@@ -64,6 +65,11 @@ class AdminOrderController extends Controller
 
         $order->update(['status' => $newStatus]);
         $order->user?->notify(new OrderStatusUpdatedNotification($order->fresh('orderItems.book')));
+
+        AuditLogger::custom('order_status_updated', [
+            'old_values' => ['status' => $oldStatus],
+            'new_values' => ['status' => $newStatus],
+        ], Order::class, $order->id);
 
         return back()->with('success', 'Order status updated successfully.');
     }
